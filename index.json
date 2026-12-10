@@ -12,13 +12,13 @@
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/JaeyeolYang/pornhwareader-mangayomi/main/javascript/manga/src/en/pornhwareader.js",
     "apiUrl": "",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "isManga": true,
     "itemType": 0,
     "isFullData": false,
     "appMinVerReq": "0.5.0",
     "additionalParams": "",
     "sourceCodeLanguage": 1,
-    "notes": "Initial community source; live-site compatibility and complete chapter page extraction are not yet verified."
+    "notes": "Fixes series listing links and detail title field. Complete chapter page extraction remains under testing."
   }
 ]
