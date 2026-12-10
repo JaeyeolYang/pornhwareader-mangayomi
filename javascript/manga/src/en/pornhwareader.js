@@ -8,11 +8,11 @@ const mangayomiSources = [
     iconUrl: "https://www.google.com/s2/favicons?sz=128&domain=pornhwareader.com",
     typeSource: "single",
     isManga: true,
-    version: "0.1.0",
+    version: "0.1.1",
     dateFormat: "",
     dateFormatLocale: "",
     pkgPath: "manga/src/en/pornhwareader.js",
-    notes: "Initial community source. Page extraction requires live-site verification."
+    notes: "Fixes series-vs-chapter listing links and detail title field. Complete chapter page extraction still needs live verification."
   }
 ];
 
@@ -20,7 +20,7 @@ class DefaultExtension extends MProvider {
   getHeaders(url) {
     return {
       "Referer": this.source.baseUrl + "/",
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+      "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
     };
   }
 
@@ -40,19 +40,25 @@ class DefaultExtension extends MProvider {
     const list = [];
     const seen = new Set();
 
+    // Only series detail links; do not mistake chapter URLs for series entries.
     for (const a of doc.select('a[href*="/series/"]')) {
       const link = a.getHref;
-      if (!link || seen.has(link)) continue;
-      seen.add(link);
+      if (!link || !/\/series\/\d+\/[^/?#]+\/?(?:[?#].*)?$/.test(link)) continue;
+      if (seen.has(link)) continue;
 
-      const name = (a.text || "").trim();
       const img = a.selectFirst("img");
-      let imageUrl = img ? (img.getSrc || img.attr("data-src") || "") : "";
+      const imageUrl = img
+        ? (img.getSrc || img.attr("data-src") || img.attr("data-lazy-src") || img.attr("src") || "")
+        : "";
+      const name = (a.text || (img ? (img.attr("alt") || "") : "")).trim();
+      if (!name || name.toLowerCase() === "start reading") continue;
 
-      if (!name) continue;
+      seen.add(link);
+      const absolute = this.absoluteUrl(link);
       list.push({
         name,
-        link: this.absoluteUrl(link),
+        url: absolute,
+        link: absolute,
         imageUrl: this.absoluteUrl(imageUrl)
       });
     }
@@ -73,8 +79,7 @@ class DefaultExtension extends MProvider {
   }
 
   async search(query, page, filters) {
-    const url = "/search?q=" + encodeURIComponent(query || "") +
-      "&page=" + (page || 1);
+    const url = "/search?q=" + encodeURIComponent(query || "") + "&page=" + (page || 1);
     return await this.getListing(url);
   }
 
@@ -98,6 +103,7 @@ class DefaultExtension extends MProvider {
     }
 
     return {
+      title,
       name: title,
       link: this.absoluteUrl(url),
       description,
@@ -118,6 +124,7 @@ class DefaultExtension extends MProvider {
         img.getSrc,
         img.attr("data-src"),
         img.attr("data-lazy-src"),
+        img.attr("data-original"),
         img.attr("src")
       ];
       for (const candidate of candidates) {
